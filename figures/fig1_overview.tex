@@ -1,0 +1,52 @@
+\documentclass[border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{ink}{HTML}{191919}\definecolor{ink2}{HTML}{555555}
+\definecolor{blue}{HTML}{257de0}\definecolor{aqua}{HTML}{00a07f}\definecolor{gray}{HTML}{8a8a8a}
+\definecolor{sym}{HTML}{6a4ce2}
+\tikzset{
+ box/.style={draw=#1,line width=0.9pt,rounded corners=3pt,fill=#1!6,align=center,inner sep=4pt,text=ink,
+             font=\fontsize{8}{9.6}\selectfont,anchor=north},
+ arr/.style={-{Stealth[length=5pt]},line width=0.9pt,draw=ink2},
+ lab/.style={font=\fontsize{8}{9.6}\selectfont,text=ink2,align=center}}
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm]
+% left column
+\node[box=gray,text width=27mm,minimum height=17mm] (v0) at (14,0)
+  {\textbf{Deployed model} $f_0$\\segmentation $\to$ LV\\volumes $\to$ EF\\(original site)};
+\node[box=gray,text width=27mm,minimum height=17mm] (new) at (14,-22)
+  {\textbf{New-site data}\\images + masks\\from a new\\scanner vendor};
+% GUARD-train
+\node[box=blue,text width=47mm,minimum height=39mm] (train) at (61,0) {%
+  \textbf{GUARD-train}\\(constrained update)\\[4pt]
+  $\mathcal{L}=\mathcal{L}^{\mathrm{new}}_{\mathrm{seg}}+w\,\mathcal{L}^{\mathrm{old}}_{\mathrm{seg}}+\lambda\,\mathcal{L}^{\mathrm{old}}_{\mathrm{zone}}$\\[4pt]
+  replay of old patients,\\sampled by guideline risk;\\[2pt]
+  penalty when an old patient's\\EF leaves its safe zone};
+% GUARD-release
+\node[box=aqua,text width=47mm,minimum height=39mm] (rel) at (120,0) {%
+  \textbf{GUARD-release}\\(decision certificate)\\[4pt]
+  $k$ = decision flips among\\$n$ audit patients\\(right with $f_0$, wrong with $f_1$)\\[4pt]
+  release $f_1$ if $P\big(\mathrm{Bin}(n,\varepsilon)\le k\big)\le\delta$,\\otherwise keep $f_0$};
+% outcomes
+\node[box=aqua,text width=20mm,minimum height=17mm] (yes) at (165,0) {\textbf{Release} $f_1$\\+ audit report\\(every flipped\\patient)};
+\node[box=gray,text width=20mm,minimum height=10mm] (no) at (165,-25) {\textbf{Keep} $f_0$};
+% symbolic layer
+\node[box=sym,text width=150mm] (rules) at (90.5,-50) {%
+  \textbf{Symbolic layer: ESC 2021 heart-failure guideline} (fixed, human-readable)\\[2pt]
+  \mbox{EF $\le$ 35\%: ICD candidate \hspace{4mm} EF $\le$ 40\%: reduced \hspace{4mm} 40\% $<$ EF $<$ 50\%: mildly reduced \hspace{4mm} EF $\ge$ 50\%: preserved}\\[2pt]
+  safe zone of old patient $p$:\enspace $Z_p=\mathrm{Range}(d^{*}_p)\,\cap\,[\mathrm{EF}^{*}_p-5,\ \mathrm{EF}^{*}_p+5]$\\
+  (same guideline decision as the expert measurement, within CMR reproducibility)};
+% arrows
+\draw[arr] (v0.east) -- (32,-8.5) -- ($(train.west)+(0,2)$);
+\draw[arr] (new.east) -- (32,-30.5) -- ($(train.west)+(0,-6)$);
+\draw[arr] (train.east) -- node[lab,above]{$f_1$} (rel.west);
+\draw[arr] (rel.east) -- (151,-19.5) |- (yes.west);
+\draw[arr] (rel.east) -- (151,-19.5) |- (no.west);
+\draw[arr,draw=sym] (rules.north -| train.south) -- node[lab,right,text=sym]{zone loss,\\risk} (train.south);
+\draw[arr,draw=sym] (rules.north -| rel.south) -- node[lab,right,text=sym]{decisions,\\flips} (rel.south);
+\end{tikzpicture}
+\end{document}
