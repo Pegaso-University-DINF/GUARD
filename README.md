@@ -35,8 +35,8 @@ Both datasets are public; please download them from their official pages and acc
 
 Run the steps in order. Every step can be interrupted and resumed. Outputs go to `work/`.
 
-| Step | Command | What it does 
-|---|---|---|---|
+| Step | Command | What it does |
+|---|---|---|
 | 1 | `python scripts/01_prepare_data.py --acdc data/ACDC/database --mnms data/MnM` | preprocess both datasets once, check the splits
 | 2 | `python scripts/02_train_and_evaluate.py --exp E2 --acdc data/ACDC/database` | U-Net: deployed models f0 and all update methods, 3 vendors x 5 seeds
 |   | `python scripts/02_train_and_evaluate.py --exp E3 --acdc data/ACDC/database` | component analysis (vendor A)
