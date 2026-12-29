@@ -1,10 +1,5 @@
 # GUARD: Guideline-Grounded Updating and Certified Release of Cardiac MRI Segmentation Models
 
-Code for the paper
-
-> [Authors]. *GUARD: Guideline-Grounded Neurosymbolic Updating and Certified Release of Deployed Cardiac MRI
-> Segmentation Models.* Frontiers in Computer Science, 2027. [DOI]
-
 GUARD uses an explicit clinical guideline (ESC 2021 heart-failure thresholds on the ejection fraction, EF) twice:
 
 * **GUARD-train**: while a deployed segmentation model is updated with data from a new site, a safe-zone
@@ -35,14 +30,6 @@ Both datasets are public; please download them from their official pages and acc
 | ACDC (150 patients) | https://www.creatis.insa-lyon.fr/Challenge/acdc/ | original site of the deployed model |
 | M&Ms (vendors A-D) | https://www.ub.edu/mnms/ | new sites (A Siemens, B Philips, C GE); D (Canon) never used for training |
 
-Expected layout (any location; the paths are passed on the command line):
-
-```
-data/ACDC/database/training/patient001/...   data/ACDC/database/testing/patient101/...
-data/MnM/<information>.csv                   data/MnM/**/<code>/<code>_sa.nii.gz, <code>_sa_gt.nii.gz
-```
-
-Copy the paper's patient splits to `splits/splits.json` (see `splits/README.md`).
 
 ## 3. Reproducing the paper
 
@@ -50,32 +37,14 @@ Run the steps in order. Every step can be interrupted and resumed. Outputs go to
 
 | Step | Command | What it does | Time (RTX 4090) |
 |---|---|---|---|
-| 1 | `python scripts/01_prepare_data.py --acdc data/ACDC/database --mnms data/MnM` | preprocess both datasets once, check the splits | ~10 min |
-| 2 | `python scripts/02_train_and_evaluate.py --exp E2 --acdc data/ACDC/database` | U-Net: deployed models f0 and all update methods, 3 vendors x 5 seeds | ~10 h |
-|   | `python scripts/02_train_and_evaluate.py --exp E3 --acdc data/ACDC/database` | component analysis (vendor A) | ~1 h |
-|   | `python scripts/02_train_and_evaluate.py --exp E4 --acdc data/ACDC/database` | nnU-Net architecture | ~4 h |
-| 3 | `python scripts/03_segmentation.py --acdc data/ACDC/database` | Dice per structure, LV volumes, Figure 4 | ~20 min |
-| 4 | `python scripts/04_release.py` | release simulations (CPU) | ~1 min |
-| 5 | `python scripts/05_tables_and_figures.py` | every table and figure (CPU) | ~1 min |
+| 1 | `python scripts/01_prepare_data.py --acdc data/ACDC/database --mnms data/MnM` | preprocess both datasets once, check the splits
+| 2 | `python scripts/02_train_and_evaluate.py --exp E2 --acdc data/ACDC/database` | U-Net: deployed models f0 and all update methods, 3 vendors x 5 seeds
+|   | `python scripts/02_train_and_evaluate.py --exp E3 --acdc data/ACDC/database` | component analysis (vendor A)
+|   | `python scripts/02_train_and_evaluate.py --exp E4 --acdc data/ACDC/database` | nnU-Net architecture 
+| 3 | `python scripts/03_segmentation.py --acdc data/ACDC/database` | Dice per structure, LV volumes, Figure 4 
+| 4 | `python scripts/04_release.py` | release simulations (CPU) 
+| 5 | `python scripts/05_tables_and_figures.py` | every table and figure (CPU)
 
-Times are approximate. Step 2 can be split over machines or sessions with `--vendors A --seeds 0,1`.
-
-**Reproducing the tables without training.** Steps 4 and 5 need only the per-patient result files. With the
-paper's files in `work/results/E2|E3|E4/per_patient.csv` (and `work/results/SEG/per_patient_seg.csv` for
-Table 8, then `python scripts/03_segmentation.py --tables_only`), steps 4 and 5 regenerate every table and
-figure exactly, including all bootstrap confidence intervals (fixed random seeds).
-
-**Reusing trained models.** Models are stored as `work/models/<arch>/v0_s<seed>.pt` (deployed models) and
-`work/models/<arch>/<vendor>/<method>_s<seed>.pt` (updates). Existing files are loaded instead of retrained.
-
-**How close is a new training run?** GPU training is not bit-for-bit reproducible, even with fixed seeds, so a
-fresh run gives results close to, but not identical with, the paper. To check, run part of step 2 (for example
-`--vendors A --seeds 0`) and compare with the paper's per-patient results:
-
-```bash
-python scripts/06_compare_with_reference.py --new work/results/E2/per_patient.csv \
-                                            --reference results_paper/E2/per_patient.csv
-```
 
 ## 4. Where each result comes from
 
@@ -124,18 +93,3 @@ python scripts/01_prepare_data.py --acdc tests/synthetic/ACDC/database --mnms te
        --work tests/work --splits tests/work/splits.json
 python tests/smoke_test.py --work tests/work
 ```
-
-## Citation
-
-```bibtex
-@article{guard2027,
-  title   = {GUARD: Guideline-Grounded Neurosymbolic Updating and Certified Release of Deployed Cardiac MRI Segmentation Models},
-  author  = {[Authors]},
-  journal = {Frontiers in Computer Science},
-  year    = {2027}
-}
-```
-
-## License
-
-MIT (see `LICENSE`). The datasets are not included and remain under their own terms.
